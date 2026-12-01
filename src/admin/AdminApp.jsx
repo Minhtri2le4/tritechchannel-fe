@@ -27,6 +27,7 @@ import PostFormPage from './pages/PostFormPage';
 import MyWorkPage from './pages/MyWorkPage';
 import StaffTasksPage from './pages/StaffTasksPage';
 import SalesAnalyticsPage from './pages/SalesAnalyticsPage';
+import InventoryPage from './pages/InventoryPage';
 import CheckinsPage from './pages/CheckinsPage';
 
 // Chặn trang khi chưa đăng nhập; adminOnly: chỉ tài khoản ADMIN
@@ -64,6 +65,7 @@ function AdminRoutes() {
         <Route path="me" element={<MyWorkPage />} />
         <Route path="staff-tasks" element={<Protected adminOnly><StaffTasksPage /></Protected>} />
         <Route path="analytics" element={<Protected adminOnly><SalesAnalyticsPage /></Protected>} />
+        <Route path="inventory" element={<Protected adminOnly><InventoryPage /></Protected>} />
         <Route path="checkins" element={<Protected adminOnly><CheckinsPage /></Protected>} />
         <Route path="orders" element={<OrdersPage />} />
         <Route path="orders/:id" element={<OrderDetailPage />} />

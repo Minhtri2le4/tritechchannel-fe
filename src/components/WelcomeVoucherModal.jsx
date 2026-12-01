@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Copy, Gift, X } from 'lucide-react';
 import { useCustomer } from '../context/CustomerContext';
+import { welcomeShort } from '../lib/welcome';
 
 const vnd = (n) => `${Number(n || 0).toLocaleString('vi-VN')}đ`;
 
-// Hộp quà hiện ngay sau khi khách đăng ký tài khoản lần đầu: voucher 50K cho đơn từ 150K
+// Hộp quà hiện ngay sau khi khách đăng ký tài khoản lần đầu (mức giảm theo cài đặt Quà đăng ký trong admin)
 export default function WelcomeVoucherModal() {
   const { welcomeVoucher: v, dismissWelcome } = useCustomer();
   const [copied, setCopied] = useState(false);
@@ -38,11 +39,17 @@ export default function WelcomeVoucherModal() {
           <div className="relative flex items-stretch overflow-hidden rounded-xl border-2 border-dashed border-red-300 bg-red-50">
             <div className="flex w-24 shrink-0 flex-col items-center justify-center bg-red-600 py-3 text-white">
               <span className="text-[10px] font-bold uppercase">Giảm</span>
-              <span className="text-2xl font-black leading-none">{Math.round(v.value / 1000)}K</span>
+              <span className="text-2xl font-black leading-none">{welcomeShort(v)}</span>
             </div>
             <div className="min-w-0 flex-1 px-3 py-2.5">
-              <p className="text-sm font-bold text-gray-900">Giảm {vnd(v.value)}</p>
-              <p className="text-xs text-gray-600">Cho đơn từ {vnd(v.minOrder)} · dùng 1 lần</p>
+              <p className="text-sm font-bold text-gray-900">
+                Giảm {v.type === 'PERCENT' ? `${v.value}%` : vnd(v.value)}
+                {v.type === 'PERCENT' && v.maxDiscount ? ` (tối đa ${vnd(v.maxDiscount)})` : ''}
+              </p>
+              <p className="text-xs text-gray-600">
+                {v.minOrder ? `Cho đơn từ ${vnd(v.minOrder)}` : 'Cho mọi đơn hàng'} · dùng 1 lần
+                {v.endsAt && ` · HSD ${new Date(v.endsAt).toLocaleDateString('vi-VN')}`}
+              </p>
               <button type="button" onClick={copy} className="mt-1.5 flex items-center gap-1.5 rounded-md bg-white px-2 py-1 font-mono text-xs font-bold text-red-600 ring-1 ring-red-200">
                 {v.code} {copied ? <Check size={12} /> : <Copy size={12} />}
               </button>

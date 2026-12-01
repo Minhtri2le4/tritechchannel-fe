@@ -3,7 +3,7 @@
 // - File giao diện /assets/* (tên có mã băm, không bao giờ đổi nội dung): lưu lại, lần sau mở tức thì.
 // - Ảnh sản phẩm: dùng bản đã lưu ngay rồi cập nhật ngầm.
 // - API, admin, thanh toán: KHÔNG lưu, luôn lấy mới (giá, kho, đơn hàng phải luôn đúng).
-const VERSION = 'tt-v1';
+const VERSION = 'tt-v2';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const IMAGES = `${VERSION}-images`;

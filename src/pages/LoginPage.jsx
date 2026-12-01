@@ -5,6 +5,8 @@ import useSeo from '../hooks/useSeo';
 import { shopApi } from '../services/shop';
 import { useCustomer } from '../context/CustomerContext';
 import SocialLogin from '../components/SocialLogin';
+import useFetch from '../hooks/useFetch';
+import { welcomeShort } from '../lib/welcome';
 
 const inputClass = 'w-full h-11 rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-amber-400';
 
@@ -24,6 +26,7 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const { data: gift } = useFetch(() => shopApi.welcomeVoucher(), []);
 
   // Chỉ quay về trang trong web (tránh chuyển hướng ra ngoài)
   const raw = params.get('next') || '';
@@ -129,7 +132,7 @@ export default function LoginPage() {
         </div>
 
         <p className="mt-5 text-center text-xs text-gray-500">
-          Chưa có tài khoản? Đăng ký chỉ mất 30 giây và nhận ngay voucher 50K.{' '}
+          Chưa có tài khoản? Đăng ký chỉ mất 30 giây{gift ? ` và nhận ngay voucher ${welcomeShort(gift)}` : ''}.{' '}
           <Link to="/cart" className="font-semibold text-red-600 hover:underline">Về giỏ hàng</Link>
         </p>
       </div>
