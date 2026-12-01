@@ -230,7 +230,7 @@ export default function InventoryPage() {
 
   const s = data?.summary;
   const sold = s?.sold;
-  const soldMargin = sold && sold.revenue - sold.discount > 0 ? (sold.profit / (sold.revenue - sold.discount)) * 100 : 0;
+  const soldMargin = sold?.costedRevenue > 0 ? (sold.profit / sold.costedRevenue) * 100 : null;
 
   return (
     <div>
@@ -296,7 +296,7 @@ export default function InventoryPage() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Doanh thu bán hàng" value={vnd(sold.revenue - sold.discount)} sub={`${num(sold.qty)} sản phẩm${sold.discount ? ` · đã trừ giảm giá ${vnd(sold.discount)}` : ''}`} tip="Tiền hàng các đơn không huỷ, không tính phí ship" />
             <Stat label="Giá vốn hàng đã bán" value={vnd(sold.cost)} sub="Số lượng × giá nhập lúc bán" />
-            <Stat label="Lãi gộp" value={vnd(sold.profit)} tone={sold.profit < 0 ? 'text-red-600' : 'text-emerald-600'} sub={`Biên lãi ${pct(soldMargin)} · gồm cả đơn đang xử lý`} />
+            <Stat label="Lãi gộp" value={vnd(sold.profit)} tone={sold.profit < 0 ? 'text-red-600' : 'text-emerald-600'} sub={soldMargin == null ? 'Chưa có giá nhập để tính lãi' : `Biên lãi ${pct(soldMargin)} · gồm cả đơn đang xử lý`} />
             <Stat label="Lãi đã chốt" value={vnd(sold.doneProfit)} tone={sold.doneProfit < 0 ? 'text-red-600' : 'text-emerald-700'} sub={`Đơn hoàn tất · doanh thu ₫${compactVnd(sold.doneRevenue)}`} />
           </div>
 
