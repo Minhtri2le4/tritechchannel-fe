@@ -40,13 +40,23 @@ export const adminApi = {
     bulk: (ids, action, categoryId) => api.post('/admin/products/bulk', { ids, action, categoryId }),
   },
   categories: crud('/admin/categories'),
-  coupons: crud('/admin/coupons'),
+  coupons: {
+    ...crud('/admin/coupons'),
+    welcome: () => api.get('/admin/coupons/welcome'),
+    saveWelcome: (body) => api.put('/admin/coupons/welcome', body),
+    disableUnusedWelcome: () => api.post('/admin/coupons/welcome/disable-unused'),
+  },
   orders: {
     ...crud('/admin/orders'),
     counts: () => api.get('/admin/orders/counts'),
     bulk: (body) => api.post('/admin/orders/bulk', body),
   },
   analytics: (from, to) => api.get('/admin/dashboard/analytics', { params: { from, to } }),
+  inventory: {
+    get: (from, to) => api.get('/admin/inventory', { params: { from, to } }),
+    update: (body) => api.patch('/admin/inventory/item', body),
+    receive: (body) => api.post('/admin/inventory/receive', body),
+  },
   tradeIns: crud('/admin/trade-ins'),
   warranties: {
     ...crud('/admin/warranties'),

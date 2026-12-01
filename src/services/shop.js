@@ -11,6 +11,8 @@ export const shopApi = {
   viewProduct: (id) => api.post(`/products/${id}/view`),
 
   validateCoupon: (code, subtotal) => api.post('/coupons/validate', { code, subtotal }),
+  // Quà đăng ký thành viên đang tặng (null = shop đã tắt)
+  welcomeVoucher: () => api.get('/coupons/welcome'),
   createOrder: (payload) => api.post('/orders', payload),
   lookupOrder: (code, phone) => api.get('/orders/lookup', { params: { code, phone } }),
 

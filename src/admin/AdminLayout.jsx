@@ -6,7 +6,7 @@ import {
   PartyPopper,
   UserRound,
   MessageSquareText, Newspaper, MessageSquareHeart, MessagesSquare,
-  Sparkles, ClipboardList, CalendarCheck,
+  Sparkles, ClipboardList, CalendarCheck, Warehouse,
 } from 'lucide-react';
 import { useAuth } from './AuthContext';
 import AdminSidebar from './AdminSidebar';
@@ -45,6 +45,7 @@ const NAV = [
     group: 'Sản phẩm',
     items: [
       { to: '/admin/products', label: 'Sản phẩm', icon: Package },
+      { to: '/admin/inventory', label: 'Quản lý kho', icon: Warehouse, adminOnly: true },
       { to: '/admin/categories', label: 'Danh mục', icon: FolderTree },
       { to: '/admin/reviews', label: 'Đánh giá', icon: MessageSquareText },
     ],
@@ -232,7 +233,7 @@ export default function AdminLayout() {
         </header>
 
         {/* Nội dung nằm giữa màn hình như Kênh Người Bán Shopee; Tổng quan / Phân tích rộng hơn */}
-        <main className={`mx-auto w-full p-4 sm:p-6 ${['/admin', '/admin/', '/admin/analytics'].includes(pathname) ? 'max-w-[1600px]' : 'max-w-[1400px]'}`}>
+        <main className={`mx-auto w-full p-4 sm:p-6 ${['/admin', '/admin/', '/admin/analytics', '/admin/inventory'].includes(pathname) ? 'max-w-[1600px]' : 'max-w-[1400px]'}`}>
           <Outlet />
         </main>
       </div>

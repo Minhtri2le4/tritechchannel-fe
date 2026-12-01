@@ -4,6 +4,7 @@ import useFetch from '../../hooks/useFetch';
 import { formatDate, formatPrice } from '../../lib/api';
 import { adminApi } from '../adminApi';
 import { useAuth } from '../AuthContext';
+import WelcomeVoucherCard from '../WelcomeVoucherCard';
 import { Badge, Button, Card, Checkbox, ErrorBox, Field, Input, Modal, MoneyInput, PageHeader, Select, Table, errorText } from '../ui';
 
 const toDateInput = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
@@ -40,6 +41,7 @@ export default function CouponsPage() {
         subtitle="Khách nhập mã ở bước giỏ hàng"
         actions={isAdmin && <Button onClick={() => setEditing({})}><Plus size={16} /> Tạo mã</Button>}
       />
+      {isAdmin && <WelcomeVoucherCard />}
       <Card>
         {error && <div className="p-3"><ErrorBox error={error} onRetry={reload} /></div>}
         <Table

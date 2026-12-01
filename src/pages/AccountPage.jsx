@@ -550,19 +550,17 @@ export default function AccountPage() {
   return (
     <div className="bg-gray-100 px-2 py-4 md:px-4 min-h-[70vh]">
       <div className="mx-auto max-w-[1000px] space-y-3">
-        <div className="acc-pop flex items-center gap-3 rounded-2xl border border-amber-200 p-4"
-          style={{ background: 'linear-gradient(100deg, #FFD400 0%, #ffe14d 55%, #fff3b0 100%)' }}
-        >
+        <div className="acc-pop flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4">
           <button
             type="button"
             title="Đổi ảnh đại diện"
             onClick={() => avatarRef.current?.click()}
-            className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-full"
+            className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-full ring-1 ring-gray-200"
           >
             {customer.avatar ? (
               <img src={assetUrl(customer.avatar)} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
             ) : (
-              <span className="flex h-full w-full items-center justify-center bg-[#FFD400] text-xl font-black text-black">
+              <span className="flex h-full w-full items-center justify-center bg-gray-900 text-xl font-black text-white">
                 {customer.fullName.trim().split(/\s+/).pop()?.[0]?.toUpperCase()}
               </span>
             )}
@@ -575,7 +573,7 @@ export default function AccountPage() {
             <p className="truncate text-base font-bold text-gray-900">{customer.fullName}</p>
             <p className="text-xs text-gray-500">{customer.phone || 'Chưa có số điện thoại'}{methods.length > 0 && ` · Đăng nhập bằng ${methods.join(', ')}`}</p>
           </div>
-          <button type="button" onClick={logout} className="flex items-center gap-1.5 rounded-lg border border-black/10 bg-white/70 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-white">
+          <button type="button" onClick={logout} className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">
             <LogOut size={14} /> Đăng xuất
           </button>
         </div>
