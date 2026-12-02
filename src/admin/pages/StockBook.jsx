@@ -401,6 +401,7 @@ function GroupCard({ items, onSell, onReceive, onEdit, onDelete }) {
           </p>
         </div>
       </div>
+      <StockTotals items={items} />
       <div className="divide-y divide-gray-100 border-t border-gray-100">
         {items.map((v) => {
           const vOut = v.quantity <= 0;
@@ -433,6 +434,21 @@ function GroupCard({ items, onSell, onReceive, onEdit, onDelete }) {
           Đã bán {num(soldQty)} cái · lời <b className="text-emerald-600">{vnd(soldProfit)}</b>
         </p>
       )}
+    </div>
+  );
+}
+
+// Tổng tiền vốn đang nằm trong món này (số lượng còn × giá nhập), thu về và lời nếu bán hết
+function StockTotals({ items }) {
+  const live = items.filter((x) => x.quantity > 0);
+  if (!live.length) return null;
+  const cost = live.reduce((s, x) => s + x.quantity * x.costPrice, 0);
+  const sale = live.reduce((s, x) => s + x.quantity * x.salePrice, 0);
+  return (
+    <div className="mx-3 mb-3 grid grid-cols-3 gap-1 rounded-lg bg-gray-50 px-3 py-2 text-[11px] text-gray-500">
+      <span>Tổng vốn<b className="block text-sm text-gray-900">{num(cost)}</b></span>
+      <span>Bán hết thu<b className="block text-sm text-gray-900">{num(sale)}</b></span>
+      <span>Lời dự kiến<b className={`block text-sm ${sale - cost < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{num(sale - cost)}</b></span>
     </div>
   );
 }
@@ -479,6 +495,7 @@ function ItemCard({ it, onSell, onReceive, onEdit, onDelete }) {
           </div>
         </div>
       </div>
+      {it.quantity > 1 && <StockTotals items={[it]} />}
       {it.soldQty > 0 && (
         <p className="border-t border-gray-100 px-3 py-1.5 text-[11px] text-gray-500">
           Đã bán {num(it.soldQty)} cái · lời <b className="text-emerald-600">{vnd(it.soldProfit)}</b>
