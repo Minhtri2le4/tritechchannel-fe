@@ -448,7 +448,10 @@ function StockTotals({ items }) {
     <div className="mx-3 mb-3 grid grid-cols-3 gap-1 rounded-lg bg-gray-50 px-3 py-2 text-[11px] text-gray-500">
       <span>Tổng vốn<b className="block text-sm text-gray-900">{num(cost)}</b></span>
       <span>Bán hết thu<b className="block text-sm text-gray-900">{num(sale)}</b></span>
-      <span>Lời dự kiến<b className={`block text-sm ${sale - cost < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{num(sale - cost)}</b></span>
+      <span>
+        Lời dự kiến<b className={`block text-sm ${sale - cost < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{num(sale - cost)}</b>
+        {cost > 0 && <span className={sale - cost < 0 ? 'text-red-600' : 'text-emerald-700'}>lãi {pct(sale - cost, cost)} vốn</span>}
+      </span>
     </div>
   );
 }
@@ -577,7 +580,12 @@ export default function StockBook({ flash }) {
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Stat label="Hàng trong kho" value={`${num(s.quantity)} cái`} sub={`${s.inStockItems} món còn · ${s.outOfStock} món hết`} />
         <Stat label="Vốn đang nằm trong kho" value={vnd(s.costValue)} sub={`Bán hết thu về ${vnd(s.saleValue)}`} />
-        <Stat label="Lời dự kiến khi bán hết" value={vnd(s.expectedProfit)} tone={s.expectedProfit < 0 ? 'text-red-600' : 'text-emerald-600'} />
+        <Stat
+          label="Lời dự kiến khi bán hết"
+          value={vnd(s.expectedProfit)}
+          tone={s.expectedProfit < 0 ? 'text-red-600' : 'text-emerald-600'}
+          sub={s.costValue > 0 ? <>Lãi <b className="text-gray-800">{pct(s.expectedProfit, s.costValue)}</b> trên vốn · {pct(s.expectedProfit, s.saleValue)} trên giá bán</> : null}
+        />
         <Stat
           label="Đã bán tháng này"
           value={vnd(s.month.profit)}
