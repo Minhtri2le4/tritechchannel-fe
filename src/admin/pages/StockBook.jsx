@@ -119,29 +119,100 @@ function ProfitLine({ cost, price, qty = 1, label = 'Lời mỗi cái' }) {
   );
 }
 
-// Thêm / sửa món hàng
-function ItemModal({ item, onClose, onSaved }) {
-  const [f, setF] = useState(() => ({
-    name: item?.name || '',
-    variant: item?.variant || '',
-    image: item?.image || null,
-    costPrice: item?.costPrice ?? null,
-    salePrice: item?.salePrice ?? null,
-    quantity: item?.quantity ?? 1,
-    note: item?.note || '',
-  }));
+let rowKey = 0;
+const newRow = (from) => ({
+  key: ++rowKey,
+  variant: '',
+  costPrice: from?.costPrice ?? null,
+  salePrice: from?.salePrice ?? null,
+  quantity: 1,
+});
+const rowBody = (r) => ({
+  variant: r.variant.trim() || null,
+  costPrice: r.costPrice || 0,
+  salePrice: r.salePrice || 0,
+  quantity: Number(r.quantity) || 0,
+});
+
+// Một phân loại trong form: tên phân loại, giá nhập, giá bán, số lượng
+function VariantRow({ row, index, many, onChange, onRemove }) {
+  const set = (k, v) => onChange({ ...row, [k]: v });
+  const profit = (row.salePrice || 0) - (row.costPrice || 0);
+  return (
+    <div className="space-y-2 rounded-xl border border-gray-200 bg-gray-50/60 p-3">
+      <div className="flex items-center gap-2">
+        <Input
+          value={row.variant}
+          onChange={(e) => set('variant', e.target.value)}
+          placeholder={many ? `Phân loại ${index + 1}, VD: Trắng / Đen / 128GB` : 'Phân loại / tình trạng (không bắt buộc)'}
+          maxLength={255}
+          className="flex-1 bg-white"
+        />
+        {many && (
+          <button type="button" onClick={onRemove} className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600" aria-label="Bỏ phân loại này">
+            <Trash2 size={16} />
+          </button>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Giá nhập (1 cái)">
+          <MoneyInput value={row.costPrice} onChange={(v) => set('costPrice', v)} placeholder="11.500.000" />
+        </Field>
+        <Field label="Giá bán (1 cái)">
+          <MoneyInput value={row.salePrice} onChange={(v) => set('salePrice', v)} placeholder="13.290.000" />
+        </Field>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <Qty value={row.quantity} onChange={(v) => set('quantity', v)} />
+        {row.salePrice ? (
+          <p className={`text-right text-sm ${profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+            Lời <b>{vnd(profit)}</b>/cái <span className="opacity-70">{pct(profit, row.salePrice)}</span>
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// Thêm / sửa món hàng (một món có thể nhiều phân loại)
+function ProductModal({ group, onClose, onSaved }) {
+  const head = group?.[0];
+  const [f, setF] = useState(() => ({ name: head?.name || '', image: head?.image || null, note: head?.note || '' }));
+  const [rows, setRows] = useState(() =>
+    group ? group.map((it) => ({ key: ++rowKey, id: it.id, orig: it, variant: it.variant || '', costPrice: it.costPrice, salePrice: it.salePrice, quantity: it.quantity })) : [newRow()],
+  );
+  const [removed, setRemoved] = useState([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const many = rows.length > 1;
+
+  const addRow = () => setRows((rs) => [...rs, newRow(rs[rs.length - 1])]);
+  const removeRow = (r) => {
+    if (r.id && !confirm(`Xoá phân loại "${r.variant || 'này'}" khỏi kho? Lịch sử bán vẫn được giữ.`)) return;
+    if (r.id) setRemoved((x) => [...x, r.id]);
+    setRows((rs) => rs.filter((x) => x.key !== r.key));
+  };
+
   const save = async (e) => {
     e.preventDefault();
+    if (many && rows.some((r) => !r.variant.trim())) {
+      setErr('Có nhiều phân loại thì đặt tên cho từng phân loại (VD: Trắng, Đen…)');
+      return;
+    }
     setBusy(true);
     setErr('');
-    const body = { ...f, costPrice: f.costPrice || 0, salePrice: f.salePrice || 0, quantity: Number(f.quantity) || 0 };
+    const shared = { name: f.name.trim(), image: f.image, note: f.note };
     try {
-      if (item) await adminApi.stock.update(item.id, body);
-      else await adminApi.stock.create(body);
-      onSaved(item ? 'Đã lưu' : `Đã thêm "${f.name}" vào kho`);
+      if (!group) {
+        await adminApi.stock.create({ ...shared, variants: rows.map(rowBody) });
+      } else {
+        for (const id of removed) await adminApi.stock.remove(id);
+        for (const r of rows.filter((x) => x.id)) await adminApi.stock.update(r.id, { ...shared, ...rowBody(r) });
+        const fresh = rows.filter((x) => !x.id);
+        if (fresh.length) await adminApi.stock.create({ ...shared, groupId: head.groupId ?? head.id, variants: fresh.map(rowBody) });
+      }
+      onSaved(group ? 'Đã lưu' : `Đã thêm "${shared.name}"${many ? ` (${rows.length} phân loại)` : ''} vào kho`);
     } catch (e2) {
       setErr(errorText(e2));
       setBusy(false);
@@ -151,34 +222,30 @@ function ItemModal({ item, onClose, onSaved }) {
     <Modal
       open
       onClose={onClose}
-      title={item ? 'Sửa món hàng' : 'Thêm hàng vào kho'}
+      title={group ? 'Sửa món hàng' : 'Thêm hàng vào kho'}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Huỷ</Button>
-          <Button type="submit" form="stock-item" loading={busy} disabled={!f.name.trim()}>{item ? 'Lưu' : 'Thêm vào kho'}</Button>
+          <Button type="submit" form="stock-item" loading={busy} disabled={!f.name.trim() || !rows.length}>{group ? 'Lưu' : 'Thêm vào kho'}</Button>
         </>
       }
     >
       <form id="stock-item" onSubmit={save} className="space-y-3">
         <PhotoPicker value={f.image} onChange={(v) => set('image', v)} />
         <Field label="Tên hàng" required>
-          <Input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="VD: iPhone 13 Pro Max 128GB" autoFocus={!item} maxLength={255} />
+          <Input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="VD: Sạc dự phòng Vention 10.000mAh 35W" autoFocus={!group} maxLength={255} />
         </Field>
-        <Field label="Phân loại / tình trạng">
-          <Input value={f.variant} onChange={(e) => set('variant', e.target.value)} placeholder="VD: Xanh – Cũ 99%, pin 88%" maxLength={255} />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Giá nhập (1 cái)">
-            <MoneyInput value={f.costPrice} onChange={(v) => set('costPrice', v)} placeholder="11.500.000" />
-          </Field>
-          <Field label="Giá bán (1 cái)">
-            <MoneyInput value={f.salePrice} onChange={(v) => set('salePrice', v)} placeholder="13.290.000" />
-          </Field>
+        <div>
+          <p className="mb-1.5 text-sm font-medium text-gray-700">{many ? `Phân loại (${rows.length})` : 'Giá & số lượng'}</p>
+          <div className="space-y-2">
+            {rows.map((r, i) => (
+              <VariantRow key={r.key} row={r} index={i} many={many} onChange={(nr) => setRows((rs) => rs.map((x) => (x.key === r.key ? nr : x)))} onRemove={() => removeRow(r)} />
+            ))}
+          </div>
+          <button type="button" onClick={addRow} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-gray-300 py-2.5 text-sm font-semibold text-gray-700 hover:border-gray-400 hover:bg-gray-50">
+            <Plus size={16} /> Thêm phân loại (màu, dung lượng…)
+          </button>
         </div>
-        <ProfitLine cost={f.costPrice} price={f.salePrice} />
-        <Field label="Số lượng đang có">
-          <Qty value={f.quantity} onChange={(v) => set('quantity', v)} />
-        </Field>
         <Field label="Ghi chú">
           <Input value={f.note} onChange={(e) => set('note', e.target.value)} placeholder="Nhập từ đâu, IMEI, bảo hành…" maxLength={500} />
         </Field>
@@ -308,6 +375,84 @@ function ItemHead({ item }) {
   );
 }
 
+// Món có nhiều phân loại: mỗi phân loại một dòng, có nút Bán / Nhập riêng
+function GroupCard({ items, onSell, onReceive, onEdit, onDelete }) {
+  const it = items[0];
+  const single = items.length === 1;
+  const [menu, setMenu] = useState(false);
+  const total = items.reduce((s, x) => s + Math.max(x.quantity, 0), 0);
+  const soldQty = items.reduce((s, x) => s + x.soldQty, 0);
+  const soldProfit = items.reduce((s, x) => s + x.soldProfit, 0);
+  const out = total <= 0;
+  if (single) return <ItemCard it={it} onSell={() => onSell(it)} onReceive={() => onReceive(it)} onEdit={onEdit} onDelete={onDelete} />;
+  return (
+    <div className={`flex flex-col rounded-xl border border-gray-200 bg-white ${out ? 'opacity-70' : ''}`}>
+      <div className="flex gap-3 p-3">
+        <button type="button" onClick={onEdit} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-50">
+          <img src={assetUrl(it.image)} onError={imgFallback} alt="" className="h-full w-full object-cover" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-1">
+            <p className="line-clamp-2 flex-1 text-sm font-semibold text-gray-900">{it.name}</p>
+            <CardMenu open={menu} setOpen={setMenu} onEdit={onEdit} onDelete={onDelete} />
+          </div>
+          <p className="text-xs text-gray-500">
+            {items.length} phân loại · {out ? <b className="text-gray-700">hết hàng</b> : <>còn <b className="text-gray-800">{num(total)}</b> cái</>}
+          </p>
+        </div>
+      </div>
+      <div className="divide-y divide-gray-100 border-t border-gray-100">
+        {items.map((v) => {
+          const vOut = v.quantity <= 0;
+          const p = v.salePrice - v.costPrice;
+          return (
+            <div key={v.id} className={`flex items-center gap-2 px-3 py-2 ${vOut ? 'opacity-60' : ''}`}>
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1.5 text-sm">
+                  <span className="truncate font-medium text-gray-900">{v.variant || 'Mặc định'}</span>
+                  <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${vOut ? 'bg-gray-200 text-gray-600' : v.quantity <= 1 ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-700'}`}>
+                    {vOut ? 'Hết' : `SL ${num(v.quantity)}`}
+                  </span>
+                </p>
+                <p className="truncate text-[11px] text-gray-500">
+                  {num(v.costPrice)} → {num(v.salePrice)} · <span className={p < 0 ? 'text-red-600' : 'text-emerald-600'}>lời {num(p)}</span>
+                </p>
+              </div>
+              <button type="button" disabled={vOut} onClick={() => onSell(v)} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-600 disabled:bg-gray-50 disabled:text-gray-300">
+                <ShoppingBag size={13} /> Bán
+              </button>
+              <button type="button" onClick={() => onReceive(v)} className="shrink-0 rounded-lg border border-gray-200 p-1.5 text-gray-600 hover:bg-gray-50" aria-label="Nhập thêm" title="Nhập thêm">
+                <PackagePlus size={15} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {soldQty > 0 && (
+        <p className="mt-auto border-t border-gray-100 px-3 py-1.5 text-[11px] text-gray-500">
+          Đã bán {num(soldQty)} cái · lời <b className="text-emerald-600">{vnd(soldProfit)}</b>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CardMenu({ open, setOpen, onEdit, onDelete }) {
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((m) => !m)} className="rounded p-1 text-gray-400 hover:bg-gray-100" aria-label="Thêm">
+        <MoreVertical size={16} />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-7 z-10 w-32 rounded-lg border border-gray-200 bg-white py-1 text-sm shadow-lg" onMouseLeave={() => setOpen(false)}>
+          <button type="button" onClick={() => { setOpen(false); onEdit(); }} className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-gray-50"><Pencil size={14} /> Sửa</button>
+          <button type="button" onClick={() => { setOpen(false); onDelete(); }} className="flex w-full items-center gap-2 px-3 py-1.5 text-red-600 hover:bg-red-50"><Trash2 size={14} /> Xoá</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ItemCard({ it, onSell, onReceive, onEdit, onDelete }) {
   const [menu, setMenu] = useState(false);
   const profit = it.salePrice - it.costPrice;
@@ -324,17 +469,7 @@ function ItemCard({ it, onSell, onReceive, onEdit, onDelete }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-1">
             <p className="line-clamp-2 flex-1 text-sm font-semibold text-gray-900">{it.name}</p>
-            <div className="relative">
-              <button type="button" onClick={() => setMenu((m) => !m)} className="rounded p-1 text-gray-400 hover:bg-gray-100" aria-label="Thêm">
-                <MoreVertical size={16} />
-              </button>
-              {menu && (
-                <div className="absolute right-0 top-7 z-10 w-32 rounded-lg border border-gray-200 bg-white py-1 text-sm shadow-lg" onMouseLeave={() => setMenu(false)}>
-                  <button type="button" onClick={() => { setMenu(false); onEdit(); }} className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-gray-50"><Pencil size={14} /> Sửa</button>
-                  <button type="button" onClick={() => { setMenu(false); onDelete(); }} className="flex w-full items-center gap-2 px-3 py-1.5 text-red-600 hover:bg-red-50"><Trash2 size={14} /> Xoá</button>
-                </div>
-              )}
-            </div>
+            <CardMenu open={menu} setOpen={setMenu} onEdit={onEdit} onDelete={onDelete} />
           </div>
           {it.variant && <p className="truncate text-xs text-gray-500">{it.variant}</p>}
           <div className="mt-1.5 grid grid-cols-3 gap-1 text-[11px] text-gray-500">
@@ -372,8 +507,8 @@ function Stat({ label, value, sub, tone }) {
 }
 
 const FILTERS = [
-  ['in', 'Còn hàng', (i) => i.quantity > 0],
-  ['out', 'Hết hàng', (i) => i.quantity <= 0],
+  ['in', 'Còn hàng', (g) => g.some((i) => i.quantity > 0)],
+  ['out', 'Hết hàng', (g) => g.every((i) => i.quantity <= 0)],
   ['all', 'Tất cả', () => true],
 ];
 
@@ -381,24 +516,35 @@ export default function StockBook({ flash }) {
   const { data, error, reload } = useFetch(() => adminApi.stock.list(), []);
   const [filter, setFilter] = useState('in');
   const [q, setQ] = useState('');
-  const [modal, setModal] = useState(null); // { type: 'add'|'edit'|'sell'|'receive', item }
+  const [modal, setModal] = useState(null); // { type: 'add'|'edit'|'sell'|'receive', item | group }
 
   const items = useMemo(() => data?.items || [], [data]);
+  // Gom các phân loại cùng groupId thành một món
+  const groups = useMemo(() => {
+    const map = new Map();
+    for (const it of items) {
+      const k = it.groupId ?? it.id;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(it);
+    }
+    return [...map.values()].map((g) => g.sort((a, b) => a.id - b.id));
+  }, [items]);
   const list = useMemo(() => {
     const fn = FILTERS.find((f) => f[0] === filter)[2];
     const s = q.trim().toLowerCase();
-    return items.filter((i) => fn(i) && (!s || `${i.name} ${i.variant || ''} ${i.note || ''}`.toLowerCase().includes(s)));
-  }, [items, filter, q]);
+    return groups.filter((g) => fn(g) && (!s || g.map((i) => `${i.name} ${i.variant || ''} ${i.note || ''}`).join(' ').toLowerCase().includes(s)));
+  }, [groups, filter, q]);
 
   const done = (msg) => {
     setModal(null);
     flash(msg);
     reload();
   };
-  const remove = async (it) => {
-    if (!confirm(`Xoá "${it.name}" khỏi kho? Lịch sử bán của món này vẫn được giữ.`)) return;
+  const remove = async (g) => {
+    const extra = g.length > 1 ? ` (cả ${g.length} phân loại)` : '';
+    if (!confirm(`Xoá "${g[0].name}"${extra} khỏi kho? Lịch sử bán của món này vẫn được giữ.`)) return;
     try {
-      await adminApi.stock.remove(it.id);
+      for (const it of g) await adminApi.stock.remove(it.id);
       done('Đã xoá');
     } catch (e) {
       flash(errorText(e));
@@ -427,7 +573,7 @@ export default function StockBook({ flash }) {
         <div className="flex rounded-lg bg-gray-100 p-0.5">
           {FILTERS.map(([k, label, fn]) => (
             <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${filter === k ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'}`}>
-              {label} <span className="opacity-60">{items.filter(fn).length}</span>
+              {label} <span className="opacity-60">{groups.filter(fn).length}</span>
             </button>
           ))}
         </div>
@@ -451,21 +597,21 @@ export default function StockBook({ flash }) {
         <p className="mt-6 text-center text-sm text-gray-400">Không có hàng phù hợp</p>
       ) : (
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {list.map((it) => (
-            <ItemCard
-              key={it.id}
-              it={it}
-              onSell={() => setModal({ type: 'sell', item: it })}
-              onReceive={() => setModal({ type: 'receive', item: it })}
-              onEdit={() => setModal({ type: 'edit', item: it })}
-              onDelete={() => remove(it)}
+          {list.map((g) => (
+            <GroupCard
+              key={g[0].groupId ?? g[0].id}
+              items={g}
+              onSell={(it) => setModal({ type: 'sell', item: it })}
+              onReceive={(it) => setModal({ type: 'receive', item: it })}
+              onEdit={() => setModal({ type: 'edit', group: g })}
+              onDelete={() => remove(g)}
             />
           ))}
         </div>
       )}
 
-      {modal?.type === 'add' && <ItemModal onClose={() => setModal(null)} onSaved={done} />}
-      {modal?.type === 'edit' && <ItemModal item={modal.item} onClose={() => setModal(null)} onSaved={done} />}
+      {modal?.type === 'add' && <ProductModal onClose={() => setModal(null)} onSaved={done} />}
+      {modal?.type === 'edit' && <ProductModal group={modal.group} onClose={() => setModal(null)} onSaved={done} />}
       {modal?.type === 'sell' && <SellModal item={modal.item} onClose={() => setModal(null)} onDone={done} />}
       {modal?.type === 'receive' && <ReceiveModal item={modal.item} onClose={() => setModal(null)} onDone={done} />}
     </div>
