@@ -52,6 +52,17 @@ export const adminApi = {
     bulk: (body) => api.post('/admin/orders/bulk', body),
   },
   analytics: (from, to) => api.get('/admin/dashboard/analytics', { params: { from, to } }),
+  // Kho tự nhập (hàng thực tế)
+  stock: {
+    list: () => api.get('/admin/stock'),
+    create: (body) => api.post('/admin/stock', body),
+    update: (id, body) => api.patch(`/admin/stock/${id}`, body),
+    remove: (id) => api.delete(`/admin/stock/${id}`),
+    sell: (id, body) => api.post(`/admin/stock/${id}/sell`, body),
+    receive: (id, body) => api.post(`/admin/stock/${id}/receive`, body),
+    moves: (params) => api.get('/admin/stock/moves', { params }),
+    undo: (moveId) => api.delete(`/admin/stock/moves/${moveId}`),
+  },
   inventory: {
     get: (from, to) => api.get('/admin/inventory', { params: { from, to } }),
     update: (body) => api.patch('/admin/inventory/item', body),
