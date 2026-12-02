@@ -561,6 +561,7 @@ function ProductDetailView({ productData }) {
       {sheetMode && (
         <VariantSheet
           mode={sheetMode}
+          title={productData.name}
           image={colorImage ? assetUrl(colorImage) : assetUrl(productData.image)}
           priceText={priceText}
           originalPrice={discountPercent > 0 ? originalPrice : null}

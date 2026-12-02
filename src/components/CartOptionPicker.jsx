@@ -52,6 +52,7 @@ export default function CartOptionPicker({ item, onConfirm, onClose }) {
   return (
     <VariantSheet
       mode="cart"
+      title={product.name}
       confirmLabel="Xác nhận"
       image={assetUrl(colorImage || product.image)}
       priceText={`${price.toLocaleString('vi-VN')}₫`}

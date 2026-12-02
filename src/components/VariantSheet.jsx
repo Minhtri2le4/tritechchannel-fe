@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
-import { Check, Minus, Plus, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, Maximize2, Minus, Plus, X } from 'lucide-react';
 import { imgFallback } from '../lib/api';
+import ImageLightbox from './ImageLightbox';
 
 const vnd = (n) => `${Number(n || 0).toLocaleString('vi-VN')}₫`;
 
@@ -14,10 +16,15 @@ const Tick = () => <Check size={12} className="absolute -bottom-px -right-px bg-
 // Bảng chọn phân loại kiểu Shopee: trượt từ dưới lên trên điện thoại, hiện giữa màn hình trên máy tính.
 // mode: 'cart' (thêm vào giỏ) | 'buy' (mua ngay). Mọi lựa chọn dùng chung state với trang sản phẩm.
 export default function VariantSheet({
-  mode, confirmLabel, image, priceText, originalPrice, stockText, variants, colors,
+  mode, confirmLabel, title, image, priceText, originalPrice, stockText, variants, colors,
   variantId, onVariant, color, onColor, qty, maxQty, onQty, missing, onConfirm, onClose,
 }) {
+  // Bấm ảnh để xem to (như Shopee): ảnh đang chọn + ảnh các phân loại
+  const [zoom, setZoom] = useState(false);
+  const zoomImages = [...new Set([image, ...colors.map((c) => c.imageUrl)].filter(Boolean))];
+
   useEffect(() => {
+    if (zoom) return undefined; // đang xem ảnh: Esc chỉ đóng phần xem ảnh
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
@@ -26,7 +33,7 @@ export default function VariantSheet({
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [onClose]);
+  }, [onClose, zoom]);
 
   const buy = mode === 'buy';
 
@@ -40,7 +47,17 @@ export default function VariantSheet({
       >
         {/* Ảnh + giá */}
         <div className="flex gap-3 p-4 border-b border-gray-100">
-          <img src={image} onError={imgFallback} alt="" className="w-24 h-24 md:w-28 md:h-28 -mt-10 md:mt-0 rounded-lg border border-gray-200 bg-white object-contain shadow-sm" />
+          <button
+            type="button"
+            aria-label="Xem ảnh lớn"
+            onClick={() => setZoom(true)}
+            className="relative shrink-0 w-24 h-24 md:w-28 md:h-28 -mt-10 md:mt-0 rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden"
+          >
+            <img src={image} onError={imgFallback} alt="" className="h-full w-full object-contain" />
+            <span className="absolute bottom-1 right-1 rounded bg-black/55 p-0.5 text-white">
+              <Maximize2 size={12} />
+            </span>
+          </button>
           <div className="flex-1 min-w-0 self-end">
             <p className="text-lg md:text-xl font-semibold text-red-600 leading-tight">{priceText}</p>
             {originalPrice ? <p className="text-xs text-gray-400 line-through">{vnd(originalPrice)}</p> : null}
@@ -100,6 +117,13 @@ export default function VariantSheet({
             </div>
           </div>
         </div>
+
+        {/* Portal ra body: khung bảng chọn có hiệu ứng transform nên fixed bên trong sẽ bị lệch */}
+        {zoom &&
+          createPortal(
+            <ImageLightbox images={zoomImages} start={0} title={title} onClose={() => setZoom(false)} />,
+            document.body,
+          )}
 
         <div className="p-3 border-t border-gray-100" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
           {missing && <p className="text-xs text-red-600 text-center mb-2">Vui lòng chọn {missing}</p>}
